@@ -15,73 +15,195 @@
           </div>
           <div class="title-group">
             <h1>Quick a11y checks</h1>
-            <p class="subtitle">Automated visual auditor</p>
+            <!-- Collapses the checklist and footer. The visible text is the accessible name. -->
+            <button
+              type="button"
+              id="auditor-toggle-btn"
+              class="header-disclosure-btn"
+              aria-expanded="true"
+              aria-controls="collapsible-content"
+            >
+              <span>Automated visual auditor</span>
+              <svg class="disclosure-chevron header-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+              </svg>
+            </button>
           </div>
         </div>
         <button class="status-badge" id="activity-toggle" type="button" aria-pressed="true">
-          <span class="dot"></span><span id="activity-label">Active</span>
+          <span class="dot" aria-hidden="true"></span><span id="activity-label">Active</span>
         </button>
       </header>
-      <main>
-        <div class="check-group">
-          <label class="switch-row">
-            <span class="row-label">Headings <b class="count-badge" data-count="headings"></b></span>
-            <span class="checkbox-container"><input type="checkbox" data-check="headings" aria-label="Headings"></span>
-          </label>
+
+      <div id="collapsible-content" class="collapsible-wrapper open">
+        <div class="collapsible-inner">
+          <main id="auditor-main">
+            <div class="check-group">
+              <label class="switch-row" for="check-headings">
+                <span class="row-label">
+                  <span class="row-text">Headings</span>
+                  <b class="count-badge" data-count="headings"></b>
+                </span>
+                <span class="checkbox-container">
+                  <input type="checkbox" id="check-headings" data-check="headings" aria-label="Headings">
+                </span>
+              </label>
+            </div>
+
+            <div class="check-group">
+              <label class="switch-row" for="check-buttons">
+                <span class="row-label">
+                  <span class="row-text">Buttons</span>
+                  <b class="count-badge" data-count="buttons"></b>
+                </span>
+                <span class="checkbox-container">
+                  <input type="checkbox" id="check-buttons" data-check="buttons" aria-label="Buttons">
+                </span>
+              </label>
+            </div>
+
+            <div class="check-group">
+              <label class="switch-row" for="check-links">
+                <span class="row-label">
+                  <span class="row-text">Links</span>
+                  <b class="count-badge" data-count="links"></b>
+                </span>
+                <span class="checkbox-container">
+                  <input type="checkbox" id="check-links" data-check="links" aria-label="Links">
+                </span>
+              </label>
+            </div>
+
+            <!-- Images, with independent disclosure -->
+            <div class="check-group category-group">
+              <label class="switch-row category-row" for="check-images">
+                <span class="row-label">
+                  <button
+                    type="button"
+                    class="disclosure-toggle-btn"
+                    data-target="images-subchecks"
+                    aria-expanded="true"
+                    aria-controls="images-subchecks"
+                    aria-label="Toggle Images subcategories"
+                  >
+                    <svg class="disclosure-chevron left-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                    </svg>
+                  </button>
+                  <span class="row-text">Images</span>
+                  <b class="count-badge" data-count="image.total"></b>
+                </span>
+                <span class="checkbox-container">
+                  <input type="checkbox" id="check-images" data-check="images" data-image-main aria-label="Images">
+                </span>
+              </label>
+
+              <div class="subchecks open" id="images-subchecks" role="group" aria-label="Images subcategories">
+                <label class="switch-row" for="check-images-informative">
+                  <span class="row-label">
+                    <span class="row-text">Informative</span>
+                    <b class="count-badge" data-count="image.informative"></b>
+                  </span>
+                  <span class="checkbox-container">
+                    <input type="checkbox" id="check-images-informative" data-check="image.informative" aria-label="Informative images">
+                  </span>
+                </label>
+                <label class="switch-row" for="check-images-decorative">
+                  <span class="row-label">
+                    <span class="row-text">Decorative</span>
+                    <b class="count-badge" data-count="image.decorative"></b>
+                  </span>
+                  <span class="checkbox-container">
+                    <input type="checkbox" id="check-images-decorative" data-check="image.decorative" aria-label="Decorative images">
+                  </span>
+                </label>
+                <label class="switch-row" for="check-images-missing">
+                  <span class="row-label">
+                    <span class="row-text">Missing accessible name</span>
+                    <b class="count-badge warning" data-count="image.missing"></b>
+                  </span>
+                  <span class="checkbox-container">
+                    <input type="checkbox" id="check-images-missing" data-check="image.missing" aria-label="Images missing accessible name">
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Lists, with independent disclosure (collapsed by default) -->
+            <div class="check-group category-group">
+              <label class="switch-row category-row" for="check-lists">
+                <span class="row-label">
+                  <button
+                    type="button"
+                    class="disclosure-toggle-btn"
+                    data-target="lists-subchecks"
+                    aria-expanded="false"
+                    aria-controls="lists-subchecks"
+                    aria-label="Toggle Lists subcategories"
+                  >
+                    <svg class="disclosure-chevron left-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                    </svg>
+                  </button>
+                  <span class="row-text">Lists</span>
+                  <b class="count-badge" data-count="list.total"></b>
+                </span>
+                <span class="checkbox-container">
+                  <input type="checkbox" id="check-lists" data-check="lists" data-list-main aria-label="Lists">
+                </span>
+              </label>
+
+              <div class="subchecks collapsed" id="lists-subchecks" role="group" aria-label="Lists subcategories">
+                <label class="switch-row" for="check-lists-unordered">
+                  <span class="row-label">
+                    <span class="row-text">Unordered</span>
+                    <b class="count-badge" data-count="list.unordered"></b>
+                  </span>
+                  <span class="checkbox-container">
+                    <input type="checkbox" id="check-lists-unordered" data-check="list.unordered" aria-label="Unordered lists">
+                  </span>
+                </label>
+                <label class="switch-row" for="check-lists-ordered">
+                  <span class="row-label">
+                    <span class="row-text">Ordered</span>
+                    <b class="count-badge" data-count="list.ordered"></b>
+                  </span>
+                  <span class="checkbox-container">
+                    <input type="checkbox" id="check-lists-ordered" data-check="list.ordered" aria-label="Ordered lists">
+                  </span>
+                </label>
+                <label class="switch-row" for="check-lists-errors">
+                  <span class="row-label">
+                    <span class="row-text">Incorrect semantics</span>
+                    <b class="count-badge warning" data-count="list.errors"></b>
+                  </span>
+                  <span class="checkbox-container">
+                    <input type="checkbox" id="check-lists-errors" data-check="list.errors" aria-label="Lists with incorrect semantics">
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="check-group options-group">
+              <label class="switch-row compact-row" for="show-labels-on-hover">
+                <span class="label-stack">
+                  <span class="label-text">Show labels on hover</span>
+                </span>
+                <span class="switch-container">
+                  <input id="show-labels-on-hover" class="m3-switch" type="checkbox" aria-label="Show labels on hover">
+                </span>
+              </label>
+            </div>
+          </main>
+
+          <footer class="footer" id="auditor-footer">
+            <div class="footer-status" id="overlay-status">
+              <span class="indicator-dot" aria-hidden="true"></span><span id="status" role="status">No overlays active</span>
+            </div>
+            <span class="footer-version" id="footer-version">v1.2.0</span>
+          </footer>
         </div>
-        <div class="check-group">
-          <label class="switch-row">
-            <span class="row-label">Images <b class="count-badge" data-count="image.total"></b></span>
-            <span class="checkbox-container"><input type="checkbox" data-check="images" data-image-main aria-label="Images"></span>
-          </label>
-          <div class="subchecks">
-            <label class="switch-row">
-              <span class="row-label">Informative <b class="count-badge" data-count="image.informative"></b></span>
-              <span class="checkbox-container"><input type="checkbox" data-check="image.informative" aria-label="Informative images"></span>
-            </label>
-            <label class="switch-row">
-              <span class="row-label">Decorative <b class="count-badge" data-count="image.decorative"></b></span>
-              <span class="checkbox-container"><input type="checkbox" data-check="image.decorative" aria-label="Decorative images"></span>
-            </label>
-            <label class="switch-row">
-              <span class="row-label">Missing accessible name <b class="count-badge warning" data-count="image.missing"></b></span>
-              <span class="checkbox-container"><input type="checkbox" data-check="image.missing" aria-label="Images missing accessible name"></span>
-            </label>
-          </div>
-        </div>
-        <div class="check-group">
-          <label class="switch-row">
-            <span class="row-label">Lists <b class="count-badge" data-count="list.total"></b></span>
-            <span class="checkbox-container"><input type="checkbox" data-check="lists" data-list-main aria-label="Lists"></span>
-          </label>
-          <div class="subchecks">
-            <label class="switch-row">
-              <span class="row-label">Unordered <b class="count-badge" data-count="list.unordered"></b></span>
-              <span class="checkbox-container"><input type="checkbox" data-check="list.unordered" aria-label="Unordered lists"></span>
-            </label>
-            <label class="switch-row">
-              <span class="row-label">Ordered <b class="count-badge" data-count="list.ordered"></b></span>
-              <span class="checkbox-container"><input type="checkbox" data-check="list.ordered" aria-label="Ordered lists"></span>
-            </label>
-          </div>
-        </div>
-      </main>
-      <div class="check-group">
-        <label class="switch-row compact-row" for="show-labels-on-hover">
-          <span class="label-stack">
-            <span class="label-text">Show labels on hover</span>
-          </span>
-          <span class="switch-container">
-            <input id="show-labels-on-hover" class="m3-switch" type="checkbox" aria-label="Show labels on hover">
-          </span>
-        </label>
       </div>
-      <footer class="footer">
-        <button class="footer-status" id="overlay-toggle" type="button">
-          <span class="indicator-dot"></span><span id="status" role="status">No overlays active</span>
-        </button>
-        <span class="footer-version">v1.0.0</span>
-      </footer>
     </div>
     <script src="popup.js"></script>
   </body>

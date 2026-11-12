@@ -2,24 +2,30 @@
   "manifest_version": 3,
   "minimum_chrome_version": "125",
   "name": "Quick accessibility checks",
-  "version": "1.0.0",
-  "description": "Spot accessibility issues as you browse: highlight headings, image text alternatives, and lists with labels and counts.",
-  "permissions": ["activeTab", "debugger", "scripting", "storage"],
-  "host_permissions": ["<all_urls>"],
+  "version": "1.2.0",
+  "description": "Spot accessibility issues as you browse: highlight headings, buttons, links, images, and lists with labels, counts, and errors.",
+  "permissions": [
+    "debugger",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "action": {
     "default_title": "Accessibility checks",
     "default_popup": "popup.html",
     "default_icon": {
-      "16": "icon.png",
-      "32": "icon.png",
-      "48": "icon.png",
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
       "128": "icon128.png"
     }
   },
   "icons": {
-    "16": "icon.png",
-    "32": "icon.png",
-    "48": "icon.png",
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
     "128": "icon128.png"
   },
   "background": {
@@ -36,8 +42,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle",
       "all_frames": true
     }

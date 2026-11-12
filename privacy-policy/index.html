@@ -72,14 +72,14 @@
       <header>
         <h1>Privacy Policy</h1>
         <p><strong>Quick accessibility checks</strong></p>
-        <p class="updated">Last updated: November 6, 2026</p>
+        <p class="updated">Last updated: November 12, 2026</p>
       </header>
 
       <section>
         <h2>Overview</h2>
         <p>
-          Quick accessibility checks helps you inspect headings, images, and
-          lists on webpages. The extension processes the information it needs
+          Quick accessibility checks helps you inspect headings, buttons,
+          links, images, and lists on webpages. The extension processes the information it needs
           directly in your browser to show accessibility labels, highlights,
           and counts. It does not send webpage content or extension data to the
           developer or to third parties.
@@ -90,17 +90,19 @@
         <h2>Information the extension processes</h2>
         <p>
           When you run a check, the extension reads relevant parts of the
-          current webpage, such as heading text and levels, image alternative
-          text and accessible names, list structure, ARIA attributes, and
-          element visibility. It may inspect content in frames and open shadow
+          current webpage, such as heading text and levels, the roles, names,
+          and states of buttons and links, image alternative text and
+          accessible names, list structure, ARIA attributes, and element
+          visibility. It may inspect content in frames and open shadow
           roots that are accessible to the extension. This information is
           processed locally to determine what labels, highlights, and counts
           to display.
         </p>
         <p>
           For custom elements, the extension may also read Chrome's computed
-          accessibility tree to obtain roles, accessible names, and heading
-          levels, including semantics provided through ElementInternals. It
+          accessibility tree to obtain roles, accessible names, states, and
+          heading levels, including semantics provided through
+          ElementInternals. It
           uses Chrome's debugger API only while an accessibility scan is
           running and detaches when the scan queue finishes. Chrome may show a
           debugger permission warning or indicator during a scan.
@@ -119,7 +121,8 @@
         <ul>
           <li>
             <strong>Preferences:</strong> whether the extension is active, overlay
-            visibility, hover-label preference, and selected checks are saved
+            visibility, hover-label preference, which popup sections are
+            expanded, and selected checks are saved
             in Chrome extension storage on your device. They remain until you
             change or clear them, or remove the extension.
           </li>

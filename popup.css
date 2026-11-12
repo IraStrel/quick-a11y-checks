@@ -1,21 +1,36 @@
+/* ==========================================================================
+   Quick a11y Checks - Material Design 3 Chrome Extension Popup Stylesheet
+   Brand Color: #9C219A
+   ========================================================================== */
+
 :root {
   color-scheme: light;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Google Sans", Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Google Sans', Inter, Oxygen, Ubuntu, Cantarell, sans-serif;
+
+  /* Material 3 Design Tokens */
   --md-sys-color-primary: #9c219a;
   --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffd7f4;
+  --md-sys-color-on-primary-container: #37003c;
   --md-sys-color-surface: #ffffff;
   --md-sys-color-surface-container-low: #fdf7fc;
   --md-sys-color-surface-container: #f7f2f9;
+  --md-sys-color-surface-container-high: #f1ecf4;
   --md-sys-color-outline: #79747e;
   --md-sys-color-outline-variant: #e7e0ec;
   --md-sys-color-on-surface: #1d1a20;
   --md-sys-color-on-surface-variant: #49454f;
   --md-sys-color-guide-rail: #e8def8;
+  --disclosure-hover-bg: #d3bfdf;
+
+  /* Status & Pill Badges */
   --status-active-bg: #e8f5e9;
   --status-active-text: #1e4620;
   --status-active-dot: #2e7d32;
   --warning-pill-bg: #fde8e8;
   --warning-pill-text: #c5221f;
+
+  /* Radii */
   --radius-card: 16px;
   --radius-pill: 9999px;
   --radius-checkbox: 2px;
@@ -29,7 +44,7 @@ body {
   width: 320px;
   margin: 0;
   padding: 0;
-  background: var(--md-sys-color-surface-container-low);
+  background-color: transparent;
   color: var(--md-sys-color-on-surface);
   font-size: 13px;
   line-height: 1.4;
@@ -37,49 +52,52 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ==========================================================================
+   Popup Card Shell
+   ========================================================================== */
 .popup-card {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--radius-card);
   background: var(--md-sys-color-surface);
-  box-shadow: 0 4px 18px rgba(64, 40, 70, 0.2);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* ==========================================================================
+   Header Section
+   ========================================================================== */
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 14px;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
-}
-
-.header-left,
-.row-label,
-.footer-status {
-  display: flex;
-  align-items: center;
+  padding: 14px 16px;
+  background-color: var(--md-sys-color-surface);
+  position: relative;
+  z-index: 2;
 }
 
 .header-left {
+  display: flex;
+  align-items: center;
   gap: 12px;
 }
 
 .brand-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 36px;
   height: 36px;
-  flex-shrink: 0;
   border-radius: 50%;
   background: #fae8f8;
   color: var(--md-sys-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .brand-icon svg {
-  width: 20px;
-  height: 20px;
   fill: currentColor;
 }
 
@@ -96,43 +114,70 @@ body {
 
 .title-group h1 {
   margin: 0;
-  color: var(--md-sys-color-on-surface);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.2px;
+  color: var(--md-sys-color-on-surface);
 }
 
-.title-group .subtitle {
-  margin: 1px 0 0;
+/* Header Disclosure Trigger Button */
+.header-disclosure-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 1px 0 0 0;
+  padding: 2px 4px 2px 0;
+  border: none;
+  background: transparent;
   color: var(--md-sys-color-on-surface-variant);
+  font-family: inherit;
   font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 4px;
+  text-align: left;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
+.header-disclosure-btn:hover {
+  /* Darker text keeps AA contrast on the #D3BFDF hover background. */
+  color: var(--md-sys-color-on-primary-container);
+  background-color: var(--disclosure-hover-bg);
+}
+
+.header-disclosure-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
+}
+
+/* Status Badge (Active / Paused / Unsupported toggle) */
 .status-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--status-active-bg);
+  background-color: var(--status-active-bg);
   color: var(--status-active-text);
+  font-family: inherit;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  border: 0;
   cursor: pointer;
 }
 
-.status-badge .dot,
-.footer-status .indicator-dot {
-  border-radius: 50%;
+.status-badge:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
 .status-badge .dot {
   width: 6px;
   height: 6px;
-  background: var(--status-active-dot);
+  border-radius: 50%;
+  background-color: var(--status-active-dot);
 }
 
 .status-badge.paused {
@@ -150,17 +195,123 @@ body {
   color: #690005;
 }
 
+/* ==========================================================================
+   Full Body & Footer Collapsible Wrapper
+   The wrapper has a single child (.collapsible-inner) so the grid row
+   animation collapses the checklist and the footer together.
+   ========================================================================== */
+.collapsible-wrapper {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.22s ease;
+  overflow: hidden;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.collapsible-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.collapsible-wrapper.collapsed {
+  grid-template-rows: 0fr;
+  border-top-color: transparent;
+  opacity: 0;
+  pointer-events: none;
+  /* Remove collapsed controls from the tab order and accessibility tree after the animation. */
+  visibility: hidden;
+  transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.22s ease,
+              visibility 0s linear 0.28s;
+}
+
+/* ==========================================================================
+   Disclosure Elements (Chevrons)
+   ========================================================================== */
+.disclosure-chevron {
+  fill: currentColor;
+  flex-shrink: 0;
+  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Right-aligned Header Chevron */
+.header-chevron {
+  width: 14px;
+  height: 14px;
+  transform: rotate(0deg); /* down when open */
+}
+
+.header-disclosure-btn[aria-expanded="false"] .header-chevron {
+  transform: rotate(-90deg); /* points right when collapsed */
+}
+
+/* Left-aligned Category Triggers */
+.disclosure-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Click target is at least 24x24 px; negative margin keeps the chevron where it was. */
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: -2px 0 -2px -6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.disclosure-toggle-btn:hover {
+  background-color: var(--disclosure-hover-bg);
+  color: var(--md-sys-color-primary);
+}
+
+.disclosure-toggle-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
+}
+
+.left-chevron {
+  width: 16px;
+  height: 16px;
+  transform: rotate(0deg); /* points down when open */
+}
+
+.disclosure-toggle-btn[aria-expanded="false"] .left-chevron {
+  transform: rotate(-90deg); /* points right when collapsed */
+}
+
+/* ==========================================================================
+   Auditor List & Check Groups
+   ========================================================================== */
 main {
+  padding: 10px 14px 8px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px 10px;
-  background: var(--md-sys-color-surface-container-low);
+  gap: 3px;
+  background: var(--md-sys-color-surface);
+}
+
+.popup-card.paused main,
+.popup-card.unsupported main {
+  opacity: 0.65;
+  pointer-events: none;
 }
 
 .check-group {
   display: flex;
   flex-direction: column;
+}
+
+.options-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .switch-row {
@@ -169,31 +320,30 @@ main {
   justify-content: space-between;
   padding: 7px 8px;
   border-radius: 8px;
-  color: var(--md-sys-color-on-surface);
   font-size: 13px;
   font-weight: 500;
+  color: var(--md-sys-color-on-surface);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .switch-row:hover {
-  background: var(--md-sys-color-surface-container);
-}
-
-.popup-card.paused main {
-  opacity: 0.65;
-  pointer-events: none;
-}
-
-.popup-card.unsupported main {
-  opacity: 0.65;
-  pointer-events: none;
+  background-color: var(--md-sys-color-surface-container);
 }
 
 .row-label {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
+.row-text {
+  user-select: none;
+}
+
+/* ==========================================================================
+   Badges / Counter Pills
+   ========================================================================== */
 .count-badge {
   display: inline-flex;
   align-items: center;
@@ -217,22 +367,34 @@ main {
   display: none;
 }
 
+/* ==========================================================================
+   Nested Tree / Subchecks & Guide Rails
+   ========================================================================== */
 .subchecks {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   margin: 1px 0 6px 14px;
   border-left: 2px solid var(--md-sys-color-guide-rail);
   padding-left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.subchecks.collapsed {
+  display: none;
 }
 
 .subchecks .switch-row {
   padding: 5px 8px;
-  color: var(--md-sys-color-on-surface);
   font-size: 12px;
   font-weight: 400;
+  color: var(--md-sys-color-on-surface);
 }
 
+/* ==========================================================================
+   Pure Material 3 Checkbox (#9C219A)
+   ========================================================================== */
 .checkbox-container {
   display: flex;
   align-items: center;
@@ -243,17 +405,18 @@ main {
 
 input[type="checkbox"] {
   appearance: none;
-  display: inline-grid;
-  place-content: center;
-  position: relative;
+  -webkit-appearance: none;
   width: 18px;
   height: 18px;
   margin: 0;
   border: 2px solid var(--md-sys-color-outline);
   border-radius: var(--radius-checkbox);
+  background-color: transparent;
   outline: none;
-  background: transparent;
   cursor: pointer;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -261,33 +424,42 @@ input[type="checkbox"]:hover {
   border-color: var(--md-sys-color-primary);
 }
 
+/* Checked and indeterminate state - Brand Color #9C219A */
 input[type="checkbox"]:checked,
 input[type="checkbox"]:indeterminate {
+  background-color: var(--md-sys-color-primary);
   border-color: var(--md-sys-color-primary);
-  background: var(--md-sys-color-primary);
 }
 
+/* Single Crisp White Checkmark */
 input[type="checkbox"]:checked::after {
+  content: "";
   display: block;
   width: 5px;
   height: 9px;
   border: solid var(--md-sys-color-on-primary);
   border-width: 0 2px 2px 0;
-  content: "";
   transform: rotate(45deg) translate(-0.5px, -1px);
 }
 
+/* Indeterminate dash (Images / Lists with only some subchecks selected) */
 input[type="checkbox"]:indeterminate::after {
+  content: "";
+  display: block;
   width: 9px;
   height: 2px;
   background: var(--md-sys-color-on-primary);
-  content: "";
 }
 
+/* Focus Ring: same solid outline as the buttons */
 input[type="checkbox"]:focus-visible {
-  box-shadow: 0 0 0 3px rgba(156, 33, 154, 0.25);
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
+/* ==========================================================================
+   "Show labels on hover" switch
+   ========================================================================== */
 .compact-row {
   gap: 12px;
   padding-top: 6px;
@@ -331,7 +503,7 @@ input[type="checkbox"].m3-switch {
   margin: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(29, 26, 32, 0.38);
+  background: #949494;
   box-shadow: inset 0 0 0 1px rgba(29, 26, 32, 0.12);
   cursor: pointer;
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
@@ -380,6 +552,15 @@ input[type="checkbox"].m3-switch:checked::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.4L4.8 8.7L9.5 4' stroke='%239c219a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
 }
 
+/* The generic checkbox checkmark must not draw on top of the switch. */
+input[type="checkbox"].m3-switch:checked::after {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  transform: translateY(-50%);
+}
+
 input[type="checkbox"].m3-switch:active::before {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 0 0 8px rgba(156, 33, 154, 0.12);
 }
@@ -389,43 +570,36 @@ input[type="checkbox"].m3-switch:active::after {
 }
 
 input[type="checkbox"].m3-switch:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(156, 33, 154, 0.25), inset 0 0 0 1px rgba(29, 26, 32, 0.12);
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
+/* ==========================================================================
+   Footer Section
+   ========================================================================== */
 .footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
   border-top: 1px solid var(--md-sys-color-outline-variant);
-  background: var(--md-sys-color-surface-container-low);
+  background-color: var(--md-sys-color-surface-container-low);
   font-size: 11px;
 }
 
 .footer-status {
+  display: flex;
+  align-items: center;
   gap: 7px;
   color: var(--md-sys-color-on-surface-variant);
   font-weight: 500;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
 }
 
 .footer-status .indicator-dot {
   width: 7px;
   height: 7px;
-  background: var(--md-sys-color-primary);
-}
-
-.footer-status.active {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.footer-status.active .indicator-dot {
-  background: var(--md-sys-color-primary);
+  border-radius: 50%;
+  background-color: var(--md-sys-color-primary);
 }
 
 .footer-status.paused .indicator-dot {

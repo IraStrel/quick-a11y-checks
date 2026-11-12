@@ -6,8 +6,14 @@ const listChecks = checks.filter((input) => input.dataset.check.startsWith("list
 const status = document.querySelector("#status");
 const activityToggle = document.querySelector("#activity-toggle");
 const activityLabel = document.querySelector("#activity-label");
-const overlayToggle = document.querySelector("#overlay-toggle");
+const overlayStatus = document.querySelector("#overlay-status");
 const hoverLabelsSwitch = document.querySelector("#show-labels-on-hover");
+// The HTML holds a fallback; the real version always comes from the manifest.
+try {
+  document.querySelector("#footer-version").textContent = `v${chrome.runtime.getManifest().version}`;
+} catch {
+  // Not running as an extension (for example a static preview): keep the fallback text.
+}
 const knownCounts = new Set();
 let extensionActive = true;
 let overlaysVisible = true;
@@ -49,8 +55,8 @@ function updateOperationalUi() {
   checks.forEach((input) => {
     input.disabled = unsupported || !extensionActive;
   });
-  overlayToggle.classList.toggle("active", overlaysActive);
-  overlayToggle.classList.toggle("paused", !overlaysActive);
+  overlayStatus.classList.toggle("active", overlaysActive);
+  overlayStatus.classList.toggle("paused", !overlaysActive);
   status.textContent = unsupported
     ? "Unsupported page"
     : !extensionActive
@@ -134,8 +140,8 @@ function updateCounts(counts) {
   };
   document.querySelectorAll("[data-count]").forEach((element) => {
     const category = element.dataset.count;
-    const isEnabled = category === "headings"
-      ? document.querySelector("[data-check='headings']")?.checked
+    const isEnabled = category === "headings" || category === "buttons" || category === "links"
+      ? document.querySelector(`[data-check='${category}']`)?.checked
       : category === "image.total"
         ? imageChecks.some((input) => input.checked)
       : category.startsWith("image.")
@@ -187,7 +193,10 @@ async function loadState() {
       selectedFilters: []
     });
     extensionActive = stored.extensionActive !== false;
-    overlaysVisible = stored.overlaysVisible !== false;
+    // The popup no longer has a control for hiding overlays (the Ctrl+Shift+H shortcut still does),
+    // so a "hidden" value saved by an earlier version must not keep overlays off.
+    overlaysVisible = true;
+    if (stored.overlaysVisible === false) await chrome.storage.local.set({ overlaysVisible: true });
     showLabelsOnHover = stored.showLabelsOnHover === true;
     const currentState = await sendTabMessage(tab, { type: "a11y-check-state" });
     const savedFilters = stored.selectedFilters.filter((filter) =>
@@ -225,14 +234,6 @@ activityToggle.addEventListener("click", async () => {
   await saveState();
   await sendOperationalState();
   if (extensionActive) await syncSelectedFilters();
-  updateOperationalUi();
-});
-
-overlayToggle.addEventListener("click", async () => {
-  if (unsupported) return;
-  overlaysVisible = !overlaysVisible;
-  await saveState();
-  await sendOperationalState();
   updateOperationalUi();
 });
 
@@ -287,6 +288,68 @@ for (const input of checks) {
     }
   });
 }
+
+// ---- Collapsible sections (UI only; checks and overlays are not affected) ----
+
+const auditorToggle = document.querySelector("#auditor-toggle-btn");
+const collapsibleContent = document.querySelector("#collapsible-content");
+const disclosureButtons = [...document.querySelectorAll(".disclosure-toggle-btn")];
+const defaultSectionState = { "images-subchecks": true, "lists-subchecks": false };
+
+function setAuditorExpanded(expanded) {
+  auditorToggle.setAttribute("aria-expanded", String(expanded));
+  collapsibleContent.classList.toggle("open", expanded);
+  collapsibleContent.classList.toggle("collapsed", !expanded);
+  collapsibleContent.inert = !expanded;
+}
+
+function setSectionExpanded(button, expanded) {
+  const section = document.getElementById(button.dataset.target);
+  if (!section) return;
+  button.setAttribute("aria-expanded", String(expanded));
+  section.classList.toggle("open", expanded);
+  section.classList.toggle("collapsed", !expanded);
+}
+
+function currentSectionState() {
+  return Object.fromEntries(disclosureButtons.map((button) =>
+    [button.dataset.target, button.getAttribute("aria-expanded") === "true"]
+  ));
+}
+
+async function loadDisclosureState() {
+  try {
+    const stored = await chrome.storage.local.get({
+      auditorExpanded: true,
+      expandedSections: defaultSectionState
+    });
+    setAuditorExpanded(stored.auditorExpanded !== false);
+    for (const button of disclosureButtons) {
+      const expanded = stored.expandedSections?.[button.dataset.target];
+      setSectionExpanded(button, expanded ?? defaultSectionState[button.dataset.target] ?? false);
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+auditorToggle.addEventListener("click", async () => {
+  const expanded = auditorToggle.getAttribute("aria-expanded") !== "true";
+  setAuditorExpanded(expanded);
+  await chrome.storage.local.set({ auditorExpanded: expanded });
+});
+
+for (const button of disclosureButtons) {
+  button.addEventListener("click", async (event) => {
+    // The button sits inside the row's <label>; don't toggle the row's checkbox.
+    event.preventDefault();
+    event.stopPropagation();
+    setSectionExpanded(button, button.getAttribute("aria-expanded") !== "true");
+    await chrome.storage.local.set({ expandedSections: currentSectionState() });
+  });
+}
+
+loadDisclosureState();
 
 loadState().catch((error) => {
   setStatus("Open a webpage to start checking.");

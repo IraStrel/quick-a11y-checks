@@ -48,11 +48,30 @@ function axValue(node, name) {
   return node.properties?.find((property) => property.name === name)?.value?.value;
 }
 
+// Element states exposed by the accessibility tree, as short readable words.
+function axStates(node) {
+  const states = [];
+  const flag = (name) => String(axValue(node, name));
+  if (flag("disabled") === "true") states.push("disabled");
+  if (flag("expanded") === "true") states.push("expanded");
+  else if (flag("expanded") === "false") states.push("collapsed");
+  if (flag("pressed") === "true") states.push("pressed");
+  else if (flag("pressed") === "mixed") states.push("mixed");
+  else if (flag("pressed") === "false") states.push("not pressed");
+  const popup = flag("hasPopup");
+  if (popup !== "undefined" && popup !== "false") states.push(popup === "true" ? "has popup" : `has popup: ${popup}`);
+  if (flag("checked") === "true") states.push("checked");
+  else if (flag("checked") === "mixed") states.push("mixed");
+  if (flag("selected") === "true") states.push("selected");
+  return states;
+}
+
 function hasActiveAxChecks(checks = {}) {
   return checks.extensionActive === true && checks.overlaysVisible === true && (
-    checks.headings === true || checks.image?.informative === true ||
+    checks.headings === true || checks.buttons === true || checks.links === true ||
+    checks.image?.informative === true ||
     checks.image?.decorative === true || checks.image?.missing === true ||
-    checks.list?.unordered === true || checks.list?.ordered === true
+    checks.list?.unordered === true || checks.list?.ordered === true || checks.list?.errors === true
   );
 }
 
@@ -86,7 +105,25 @@ async function detachAxDebugger(tabId, state) {
   if (debuggerStates.get(tabId) === state) debuggerStates.delete(tabId);
 }
 
-async function collectAxSemantics(tabId, state, scanId) {
+// Only roles whose check is switched on are inspected, so a scan stays fast on large pages.
+function wantedAxRoles(checks = {}) {
+  const roles = new Set();
+  if (checks.headings) roles.add("heading");
+  if (checks.buttons) roles.add("button");
+  if (checks.links) roles.add("link");
+  if (checks.image?.informative || checks.image?.decorative || checks.image?.missing) {
+    roles.add("img");
+    roles.add("image");
+  }
+  if (checks.list?.unordered || checks.list?.ordered || checks.list?.errors) {
+    roles.add("list");
+    roles.add("listitem");
+  }
+  return roles;
+}
+
+async function collectAxSemantics(tabId, state, scanId, checks) {
+  const wantedRoles = wantedAxRoles(checks);
   const markedItems = new Map();
   const markedNodes = [];
   for (const session of state.sessions.values()) {
@@ -105,17 +142,22 @@ async function collectAxSemantics(tabId, state, scanId) {
         const tree = await sendCdpCommand(session, "Accessibility.getFullAXTree", frameId ? { frameId } : {});
         const candidates = (tree.nodes || []).filter((node) => {
           const role = node.role?.value;
-          return !node.ignored && node.backendDOMNodeId &&
-            ["heading", "img", "image", "list", "listitem"].includes(role);
+          return !node.ignored && node.backendDOMNodeId && wantedRoles.has(role);
         });
         if (!candidates.length) continue;
 
         const backendNodeIds = candidates.map((node) => node.backendDOMNodeId);
         const { nodeIds } = await sendCdpCommand(session, "DOM.pushNodesByBackendIdsToFrontend", { backendNodeIds });
+        // Describe all candidates in parallel: pages have hundreds of native buttons and links.
+        const described = await Promise.all(candidates.map((_candidate, index) =>
+          nodeIds?.[index]
+            ? sendCdpCommand(session, "DOM.describeNode", { nodeId: nodeIds[index], depth: 0 }).catch(() => null)
+            : null
+        ));
         for (let index = 0; index < candidates.length; index += 1) {
           const nodeId = nodeIds?.[index];
-          if (!nodeId) continue;
-          const { node } = await sendCdpCommand(session, "DOM.describeNode", { nodeId, depth: 0 });
+          if (!nodeId || !described[index]) continue;
+          const { node } = described[index];
           const attributes = node.attributes || [];
           const localName = node.localName || node.nodeName?.toLowerCase() || "";
           const axNode = candidates[index];
@@ -159,6 +201,7 @@ async function collectAxSemantics(tabId, state, scanId) {
             role,
             name: axNode.name?.value || "",
             level: axValue(axNode, "level") || 2,
+            states: role === "button" || role === "link" ? axStates(axNode) : undefined,
             localName,
             frameId,
             bounds
@@ -218,13 +261,14 @@ async function collectAxSemantics(tabId, state, scanId) {
     itemsByFrame.set(item.frameId, frameItems);
   }
 
-  if (state.latestScanId === scanId) {
-    for (const [frameId, items] of itemsByFrame) {
-      try {
-        await chrome.tabs.sendMessage(tabId, { type: "a11y-ax-semantics", items }, { frameId });
-      } catch {
-        // The frame may have navigated after its accessibility tree was read.
-      }
+  // Deliver the results even when a newer scan was requested meanwhile. On pages that keep changing,
+  // dropping them would mean the scan never finishes and nothing is ever labelled. The content script
+  // ignores results for elements that are gone and for checks that are switched off.
+  for (const [frameId, items] of itemsByFrame) {
+    try {
+      await chrome.tabs.sendMessage(tabId, { type: "a11y-ax-semantics", items }, { frameId });
+    } catch {
+      // The frame may have navigated after its accessibility tree was read.
     }
   }
 
@@ -257,7 +301,7 @@ async function requestAxScan(tabId, checks, scanId) {
       const checksToUse = state.latestChecks;
       const scanIdToUse = state.latestScanId;
       state.latestChecks = null;
-      await collectAxSemantics(tabId, state, scanIdToUse);
+      await collectAxSemantics(tabId, state, scanIdToUse, checksToUse);
       if (state.latestChecks === checksToUse) state.latestChecks = null;
     }
   })().catch((error) => {
@@ -300,11 +344,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     chrome.storage.session.get(null).then(async (storedCounts) => {
       const totals = {
         headings: 0,
+        buttons: 0,
+        links: 0,
         "image.informative": 0,
         "image.decorative": 0,
         "image.missing": 0,
         "list.unordered": 0,
-        "list.ordered": 0
+        "list.ordered": 0,
+        "list.errors": 0
       };
       const staleKeys = [];
       for (const [storedKey, counts] of Object.entries(storedCounts)) {
