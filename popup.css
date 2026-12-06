@@ -297,10 +297,43 @@ main {
   background: var(--md-sys-color-surface);
 }
 
-.popup-card.paused main,
-.popup-card.unsupported main {
+.popup-card.paused .audit-panel,
+.popup-card.unsupported .audit-panel {
   opacity: 0.65;
   pointer-events: none;
+}
+
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.tab-bar button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab-bar button[aria-selected="true"] {
+  border-bottom-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary-container);
+  font-weight: 700;
+}
+
+.tab-bar button:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.audit-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .check-group {

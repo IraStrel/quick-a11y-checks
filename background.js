@@ -1,4 +1,5 @@
 const countsPrefix = "a11y-frame:";
+importScripts("internals-backend.js");
 const axMarkerAttribute = "data-qac-ax-marker";
 const debuggerStates = new Map();
 let nextAxMarker = 0;
@@ -29,13 +30,29 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
 
   const session = { tabId: source.tabId, sessionId: params.sessionId };
   state.sessions.set(params.sessionId, session);
-  enableAxSession(session).catch((error) => {
+  const ready = enableAxSession(session);
+  state.sessionReady.set(params.sessionId, ready);
+  ready.then(() => internalsFrameChanged(source.tabId), (error) => {
     console.warn("Could not enable accessibility inspection for an iframe", error);
+    internalsFrameChanged(source.tabId);
   });
 });
 
+chrome.debugger.onEvent.addListener((source, method, params) => {
+  if (method !== "Target.detachedFromTarget") return;
+  const state = debuggerStates.get(source.tabId);
+  state?.sessions.delete(params.sessionId);
+  state?.sessionReady.delete(params.sessionId);
+  internalsFrameChanged(source.tabId);
+});
+
 chrome.debugger.onDetach.addListener((source) => {
-  if (source.tabId) debuggerStates.delete(source.tabId);
+  if (source.tabId) {
+    const state = debuggerStates.get(source.tabId);
+    if (state?.closePromise) return;
+    debuggerStates.delete(source.tabId);
+    internalsDebuggerDetached(source.tabId);
+  }
 });
 
 function collectFrameIds(frameTree, frameIds = []) {
@@ -75,31 +92,45 @@ function hasActiveAxChecks(checks = {}) {
   );
 }
 
-async function ensureAxDebugger(tabId) {
+async function ensureAxDebugger(tabId, forInternals = false) {
   let state = debuggerStates.get(tabId);
   if (state?.closePromise) {
     await state.closePromise;
     if (debuggerStates.get(tabId) === state) debuggerStates.delete(tabId);
-    return ensureAxDebugger(tabId);
+    return ensureAxDebugger(tabId, forInternals);
   }
-  if (state) return state;
+  if (state) {
+    if (forInternals) state.internalsActive = true;
+    else state.axPending++;
+    await state.attachPromise;
+    return state;
+  }
 
-  state = { sessions: new Map(), latestChecks: null, latestScanId: 0, scanPromise: null };
+  state = { sessions: new Map(), sessionReady: new Map(), latestChecks: null, latestScanId: 0, scanPromise: null, internalsActive: forInternals, axPending: forInternals ? 0 : 1 };
   debuggerStates.set(tabId, state);
   const rootSession = { tabId };
   state.sessions.set("root", rootSession);
-  try {
+  state.attachPromise = (async () => {
     await chrome.debugger.attach(rootSession, "1.3");
-    await enableAxSession(rootSession);
+    try {
+      await enableAxSession(rootSession);
+    } catch (error) {
+      await chrome.debugger.detach(rootSession).catch(() => {});
+      throw error;
+    }
+  })();
+  try {
+    await state.attachPromise;
   } catch (error) {
-    debuggerStates.delete(tabId);
+    if (debuggerStates.get(tabId) === state) debuggerStates.delete(tabId);
     throw error;
   }
   return state;
 }
 
 async function detachAxDebugger(tabId, state) {
-  if (debuggerStates.get(tabId) !== state) return;
+  if (debuggerStates.get(tabId) !== state || state.internalsActive || state.scanPromise || state.axPending) return;
+  if (state.closePromise) return state.closePromise;
   state.closePromise = chrome.debugger.detach({ tabId }).catch(() => {});
   await state.closePromise;
   if (debuggerStates.get(tabId) === state) debuggerStates.delete(tabId);
@@ -293,9 +324,16 @@ async function requestAxScan(tabId, checks, scanId) {
     return;
   }
 
+  if (state.closePromise || debuggerStates.get(tabId) !== state) {
+    state.axPending--;
+    return;
+  }
   state.latestChecks = checks;
   state.latestScanId = scanId;
-  if (state.scanPromise) return;
+  if (state.scanPromise) {
+    state.axPending--;
+    return;
+  }
   state.scanPromise = (async () => {
     while (state.latestChecks && hasActiveAxChecks(state.latestChecks)) {
       const checksToUse = state.latestChecks;
@@ -312,12 +350,16 @@ async function requestAxScan(tabId, checks, scanId) {
       return detachAxDebugger(tabId, state);
     }
   });
+  state.axPending--;
 }
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle-overlays") return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: "a11y-toggle-overlay-visibility" });
+  if (tab?.id) {
+    chrome.tabs.sendMessage(tab.id, { type: "a11y-toggle-overlay-visibility" }).catch(() => {});
+    toggleInternalsVisibility(tab.id);
+  }
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -373,6 +415,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
+  removeInternalsTab(tabId);
   if (debuggerStates.has(tabId)) {
     debuggerStates.delete(tabId);
     await chrome.debugger.detach({ tabId }).catch(() => {});
@@ -387,7 +430,19 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 });
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-  if (changeInfo.status !== "loading" || !debuggerStates.has(tabId)) return;
-  debuggerStates.delete(tabId);
-  chrome.debugger.detach({ tabId }).catch(() => {});
+  if (changeInfo.status === "loading") {
+    internalsNavigationStart(tabId);
+    const state = debuggerStates.get(tabId);
+    if (state) {
+      state.latestChecks = null;
+      state.internalsActive = false;
+      state.closePromise = state.attachPromise.catch(() => {}).then(() =>
+        chrome.debugger.detach({ tabId }).catch(() => {})
+      ).finally(() => {
+        if (debuggerStates.get(tabId) === state) debuggerStates.delete(tabId);
+      });
+    }
+  } else if (changeInfo.status === "complete") {
+    internalsNavigationComplete(tabId);
+  }
 });

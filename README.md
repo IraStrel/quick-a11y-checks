@@ -1,7 +1,7 @@
 # Accessibility Page Checks
 
 A Manifest V3 Chrome extension that highlights accessibility-relevant headings,
-buttons, links, images, and lists.
+buttons, links, images, lists, and accessibility semantics on elements.
 
 Chrome 125 or later is required for computed accessibility-tree inspection in
 iframes.
@@ -13,12 +13,30 @@ iframes.
 3. Select **Load unpacked**.
 4. Choose this folder.
 
-Open a webpage, select the extension, and turn on any of the checks. Images
+Open a webpage and select the extension. **Elements** opens by default and contains
+the original checks. **Semantics** contains the ElementInternals, Native HTML, and
+WAI-ARIA checks. Use the arrow keys to switch tabs when the tab bar has focus.
+The Active/Paused button controls checks in both tabs; each tab has its own
+hover-label setting. The shared footer reports overlay status for both tabs.
+
+Turn on any of the checks. Images
 can be filtered with the Informative, Decorative, and Missing accessible name
 subchecks. The Images checkbox is checked when all three are selected and
 indeterminate when only some are selected. Turning a check off removes its
 labels and outlines. The popup shows counts for headings, buttons, links, each image category,
 and unordered lists, ordered lists, and list items across all frames.
+
+## ElementInternals, Native HTML, and WAI-ARIA
+
+Semantics highlights custom elements with accessibility values assigned through
+`attachInternals()`, native HTML semantics, and elements with explicit `role`
+or `aria-*` attributes. ElementInternals and WAI-ARIA checks each have
+Meaningful elements, Generic, and Presentation categories. Labels include
+available roles, names, values, states, and properties. Use the disclosure
+buttons to expand or collapse these categories without changing the checks;
+their expanded states are remembered. Reload the page after
+installing the extension so the ElementInternals hook can observe custom
+elements as they are initialized.
 
 ## Highlight labels
 
@@ -57,7 +75,7 @@ visible area or clipped by a collapsed container.
 
 ## Show labels on hover
 
-Use the "Show labels on hover" switch in the popup to keep the highlight
+Use the "Show labels on hover" switch in Elements to keep the highlight
 rectangles visible while hiding the text labels until you hover over the
 highlighted element or its interactive ancestor, or focus it with the keyboard.
 This also works for interactive components implemented with custom elements or
@@ -72,7 +90,7 @@ and bounds.
 
 ## Chrome Web Store listing
 
-Version in the manifest: 1.2.0 (the previous upload was 1.1.0).
+Version in the manifest: 1.3.0.
 
 ### Description
 
@@ -90,6 +108,7 @@ WHAT YOU CAN CHECK
 ▸ Buttons and links: role, accessible name, and state (disabled, expanded, pressed, current page, and more)
 ▸ Images: text alternatives, decorative images, and images with no accessible name
 ▸ Lists: ordered and unordered lists, plus incorrect list semantics such as lists without items or items outside a list
+▸ ElementInternals, native HTML and WAI-ARIA: roles, names, properties and states
 
 HOW IT HELPS
 ✔ Turn on a check to highlight elements directly on the page, with clear labels and counts
@@ -116,20 +135,20 @@ GOOD TO KNOW
 
 ### Single purpose
 
-Highlights and labels headings, buttons, links, images and lists on the current
-webpage, with roles, accessible names, states and errors, so developers,
+Highlights and labels headings, buttons, links, images, lists and accessibility
+semantics on the current webpage, with roles, accessible names, states and errors, so developers,
 designers and testers can inspect its accessibility semantics.
 
 ### Permission justifications
 
-**debugger** (994 characters; the field allows 1000):
+**debugger**:
 
 ```
-The extension reads Chrome's computed accessibility tree (roles, accessible names, states, heading levels) to label headings, buttons, links, images and lists correctly, including custom elements, shadow DOM, iframes and semantics set through ElementInternals. Content scripts cannot access this data, so the debugger permission is essential to the extension's single purpose.
+The extension reads Chrome's computed accessibility tree to label elements, including custom elements and semantics set through ElementInternals. Content scripts cannot access this data, so the debugger permission is essential to the extension's single purpose.
 
-It uses only read-oriented DevTools Protocol calls: Accessibility.getFullAXTree, DOM node lookup/describe/box-model, Page.getFrameTree and Target.setAutoAttach (for iframes), plus a temporary marker attribute on matched nodes that is removed after each scan. It does not run page scripts, read cookies, storage or network traffic, or modify page content.
+It uses DevTools Protocol to inspect accessibility and DOM information, and to add and remove temporary highlights and labels. It does not read cookies, storage or network traffic. All processing is local; no data is collected or sent anywhere.
 
-The debugger attaches only while a check is turned on and overlays are visible, and detaches when checks are off, the tab navigates or closes. Chrome's debugging indicator stays visible meanwhile. All processing is local; no data is collected or sent anywhere.
+The debugger attaches while checks are active and overlays are visible, and detaches when checks are off or the tab closes. Chrome's debugging indicator may be visible meanwhile.
 ```
 
 **Host permissions (`<all_urls>`)**:
@@ -147,7 +166,7 @@ Used to inject the extension's content script into the frames of the active tab 
 **storage**:
 
 ```
-Stores the user's preferences locally (active or paused, selected checks, hover-label setting, which popup sections are expanded) and temporary per-tab element counts in session storage for the popup. No page content, URLs or personal data are stored.
+Stores the user's preferences locally (active or paused, selected checks for both tabs, hover-label settings, which popup sections are expanded) and temporary per-tab element counts in session storage for the popup. No page content, URLs or personal data are stored.
 ```
 
 **Remote code**: No. All code is in the package; nothing is loaded or evaluated
@@ -156,7 +175,7 @@ from the network.
 ### Privacy practices
 
 - Privacy policy URL: the published `privacy-policy/index.html` page (last
-  updated November 12, 2026). Republish it before submitting so the public copy
+  updated December 6, 2026). Republish it before submitting so the public copy
   matches this version.
 - Data usage: the extension reads page content locally but does not collect or
   transmit any user data, so no data type needs to be declared as collected.
@@ -167,8 +186,8 @@ from the network.
 The extension stores only:
 
 - User preferences in local extension storage: active or paused state, overlay
-  visibility, hover-label setting, which popup sections are expanded, and
-  selected checks.
+  visibility, hover-label settings, which popup sections are expanded, and
+  selected checks for both tabs.
 - Temporary numeric counts in session storage: headings, buttons, links, image
   categories, lists, list items, and list errors for the current tabs and
   frames.

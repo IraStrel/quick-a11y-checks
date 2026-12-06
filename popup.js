@@ -43,9 +43,24 @@ async function saveState() {
   });
 }
 
+function updateFooterStatus() {
+  const overlaysActive = extensionActive && overlaysVisible && !unsupported &&
+    (checks.some((input) => input.checked) || window.internalsAudit.hasActiveOverlays());
+  overlayStatus.classList.toggle("active", overlaysActive);
+  overlayStatus.classList.toggle("paused", !overlaysActive);
+  status.textContent = unsupported
+    ? "Unsupported page"
+    : window.internalsAudit.getError() ||
+      (!extensionActive
+        ? "Audit paused"
+        : overlaysActive
+          ? "Highlight overlays enabled"
+          : "No overlays active");
+}
+
+window.addEventListener("internals-status-changed", updateFooterStatus);
+
 function updateOperationalUi() {
-  const hasFilters = checks.some((input) => input.checked);
-  const overlaysActive = extensionActive && overlaysVisible && hasFilters && !unsupported;
   document.querySelector(".popup-card").classList.toggle("paused", !extensionActive && !unsupported);
   document.querySelector(".popup-card").classList.toggle("unsupported", unsupported);
   activityToggle.classList.toggle("paused", !extensionActive && !unsupported);
@@ -55,15 +70,7 @@ function updateOperationalUi() {
   checks.forEach((input) => {
     input.disabled = unsupported || !extensionActive;
   });
-  overlayStatus.classList.toggle("active", overlaysActive);
-  overlayStatus.classList.toggle("paused", !overlaysActive);
-  status.textContent = unsupported
-    ? "Unsupported page"
-    : !extensionActive
-      ? "Audit paused"
-      : overlaysActive
-        ? "Highlight overlays enabled"
-        : "No overlays active";
+  updateFooterStatus();
 }
 
 function setStatus(message) {
@@ -184,6 +191,7 @@ async function loadState() {
     unsupported = isUnsupportedUrl(tab.url);
     if (unsupported) {
       updateOperationalUi();
+      await window.internalsAudit.initialize(tab, false, true);
       return;
     }
     const stored = await chrome.storage.local.get({
@@ -217,6 +225,7 @@ async function loadState() {
     }
     await sendOperationalState();
     updateOperationalUi();
+    await window.internalsAudit.initialize(tab, extensionActive && overlaysVisible, false);
     if (!unsupported && checks.some((input) => input.checked)) {
       await refreshCounts();
     } else {
@@ -224,6 +233,7 @@ async function loadState() {
     }
   } catch (error) {
     setStatus("Open a webpage to start checking.");
+    window.internalsAudit.report(error);
     console.error(error);
   }
 }
@@ -234,6 +244,7 @@ activityToggle.addEventListener("click", async () => {
   await saveState();
   await sendOperationalState();
   if (extensionActive) await syncSelectedFilters();
+  await window.internalsAudit.setActive(extensionActive && overlaysVisible);
   updateOperationalUi();
 });
 
@@ -294,7 +305,12 @@ for (const input of checks) {
 const auditorToggle = document.querySelector("#auditor-toggle-btn");
 const collapsibleContent = document.querySelector("#collapsible-content");
 const disclosureButtons = [...document.querySelectorAll(".disclosure-toggle-btn")];
-const defaultSectionState = { "images-subchecks": true, "lists-subchecks": false };
+const defaultSectionState = {
+  "images-subchecks": true,
+  "lists-subchecks": false,
+  "internals-subchecks": true,
+  "wai-aria-subchecks": true
+};
 
 function setAuditorExpanded(expanded) {
   auditorToggle.setAttribute("aria-expanded", String(expanded));

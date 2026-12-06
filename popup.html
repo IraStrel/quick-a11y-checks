@@ -38,6 +38,11 @@
       <div id="collapsible-content" class="collapsible-wrapper open">
         <div class="collapsible-inner">
           <main id="auditor-main">
+            <div class="tab-bar" role="tablist" aria-label="Accessibility checks">
+              <button type="button" role="tab" id="tab-1" aria-selected="true" aria-controls="panel-1">Elements</button>
+              <button type="button" role="tab" id="tab-2" aria-selected="false" aria-controls="panel-2" tabindex="-1">Semantics</button>
+            </div>
+            <section class="audit-panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" tabindex="0">
             <div class="check-group">
               <label class="switch-row" for="check-headings">
                 <span class="row-label">
@@ -194,17 +199,92 @@
                 </span>
               </label>
             </div>
+            </section>
+
+            <section class="audit-panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" tabindex="0" hidden>
+              <div class="check-group category-group">
+                <label class="switch-row category-row" for="check-element-internals">
+                  <span class="row-label">
+                    <button type="button" class="disclosure-toggle-btn" data-target="internals-subchecks"
+                      aria-expanded="true" aria-controls="internals-subchecks" aria-label="Toggle ElementInternals subcategories">
+                      <svg class="disclosure-chevron left-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                      </svg>
+                    </button>
+                    <span class="row-text">ElementInternals</span>
+                    <b class="count-badge" data-internals-count="elementInternals.total"></b>
+                  </span>
+                  <span class="checkbox-container"><input type="checkbox" id="check-element-internals" data-internals-main="elementInternals" aria-label="ElementInternals"></span>
+                </label>
+                <div class="subchecks open" id="internals-subchecks" role="group" aria-label="ElementInternals categories">
+                  <label class="switch-row">
+                    <span class="row-label">Meaningful elements <b class="count-badge" data-internals-count="elementInternals.meaningful"></b></span>
+                    <span class="checkbox-container"><input type="checkbox" data-internals-check="elementInternals.meaningful" aria-label="Meaningful ElementInternals elements"></span>
+                  </label>
+                  <label class="switch-row">
+                    <span class="row-label">Generic <b class="count-badge" data-internals-count="elementInternals.generic"></b></span>
+                    <span class="checkbox-container"><input type="checkbox" data-internals-check="elementInternals.generic" aria-label="Generic ElementInternals elements"></span>
+                  </label>
+                  <label class="switch-row">
+                    <span class="row-label">Presentation <b class="count-badge" data-internals-count="elementInternals.presentation"></b></span>
+                    <span class="checkbox-container"><input type="checkbox" data-internals-check="elementInternals.presentation" aria-label="Presentational ElementInternals elements"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="check-group">
+                <label class="switch-row">
+                  <span class="row-label">Native HTML <b class="count-badge" data-internals-count="nativeHtml"></b></span>
+                  <span class="checkbox-container"><input type="checkbox" data-internals-check="nativeHtml" aria-label="Native HTML"></span>
+                </label>
+              </div>
+              <div class="check-group category-group">
+                <label class="switch-row category-row" for="check-wai-aria">
+                  <span class="row-label">
+                    <button type="button" class="disclosure-toggle-btn" data-target="wai-aria-subchecks"
+                      aria-expanded="true" aria-controls="wai-aria-subchecks" aria-label="Toggle WAI-ARIA subcategories">
+                      <svg class="disclosure-chevron left-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                      </svg>
+                    </button>
+                    <span class="row-text">WAI-ARIA</span>
+                    <b class="count-badge" data-internals-count="waiAria.total"></b>
+                  </span>
+                  <span class="checkbox-container"><input type="checkbox" id="check-wai-aria" data-internals-main="waiAria" aria-label="WAI-ARIA"></span>
+                </label>
+                <div class="subchecks open" id="wai-aria-subchecks" role="group" aria-label="WAI-ARIA categories">
+                  <label class="switch-row">
+                    <span class="row-label">Meaningful elements <b class="count-badge" data-internals-count="waiAria.meaningful"></b></span>
+                    <span class="checkbox-container"><input type="checkbox" data-internals-check="waiAria.meaningful" aria-label="Meaningful WAI-ARIA elements"></span>
+                  </label>
+                  <label class="switch-row">
+                    <span class="row-label">Generic <b class="count-badge" data-internals-count="waiAria.generic"></b></span>
+                    <span class="checkbox-container"><input type="checkbox" data-internals-check="waiAria.generic" aria-label="Generic WAI-ARIA elements"></span>
+                  </label>
+                  <label class="switch-row">
+                    <span class="row-label">Presentation <b class="count-badge" data-internals-count="waiAria.presentation"></b></span>
+                    <span class="checkbox-container"><input type="checkbox" data-internals-check="waiAria.presentation" aria-label="Presentational WAI-ARIA elements"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="check-group options-group">
+                <label class="switch-row compact-row" for="internals-hover">
+                  <span class="label-stack"><span class="label-text">Show labels on hover</span></span>
+                  <span class="switch-container"><input id="internals-hover" class="m3-switch" type="checkbox"></span>
+                </label>
+              </div>
+            </section>
           </main>
 
           <footer class="footer" id="auditor-footer">
             <div class="footer-status" id="overlay-status">
               <span class="indicator-dot" aria-hidden="true"></span><span id="status" role="status">No overlays active</span>
             </div>
-            <span class="footer-version" id="footer-version">v1.2.0</span>
+            <span class="footer-version" id="footer-version">v1.3.0</span>
           </footer>
         </div>
       </div>
     </div>
+    <script src="internals-popup.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>
