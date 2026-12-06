@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Elements label positioning tests</title>
+  </head>
+  <body style="min-height: 200vh">
+    <output id="result">Ready</output>
+    <button id="target" aria-label="A long accessible name with details and properties that needs to wrap across multiple lines"></button>
+    <script>
+      const listeners = [];
+      window.chrome = {
+        runtime: {
+          id: "test",
+          onMessage: { addListener: (listener) => listeners.push(listener) },
+          sendMessage: () => Promise.resolve()
+        }
+      };
+    </script>
+    <script src="../content.js"></script>
+    <script>
+      async function runElementsPositionTests() {
+        const target = document.querySelector("#target");
+        const result = document.querySelector("#result");
+        const width = document.documentElement.clientWidth;
+        const height = document.documentElement.clientHeight;
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+        function assert(condition, message) {
+          if (!condition) throw new Error(message);
+        }
+        function getLabel() {
+          return document.querySelector("[data-a11y-extension-overlay]");
+        }
+        function inViewport(rect) {
+          return rect.left >= 0 && rect.top >= 0 && rect.right <= width + 1 && rect.bottom <= height + 1;
+        }
+        try {
+          window.scrollTo(0, 0);
+          Object.assign(target.style, {
+            position: "absolute", left: `${width - 30}px`,
+            top: `${height - 60}px`, width: "25px", height: "25px"
+          });
+          window.dispatchEvent(new CustomEvent("a11y-extension-toggle", {
+            detail: { check: "buttons", enabled: true }
+          }));
+          await settle();
+          let label = getLabel();
+          let rect = label.getBoundingClientRect();
+          let targetRect = target.getBoundingClientRect();
+          assert(inViewport(rect), "Right-edge label exceeds viewport");
+          assert(rect.left < targetRect.left && rect.height > 25, "Right-edge label must shift left and wrap");
+          assert(rect.bottom <= targetRect.top + 1, "Label should appear above the element");
+
+          window.scrollTo(0, Math.floor(height / 3));
+          await settle();
+          label = getLabel();
+          rect = label.getBoundingClientRect();
+          targetRect = target.getBoundingClientRect();
+          assert(inViewport(rect) && rect.bottom <= targetRect.top + 1, "Label did not follow scrolling");
+
+          window.scrollTo(0, 0);
+          target.style.left = "4px";
+          target.style.top = `${Math.floor(height / 2)}px`;
+          window.dispatchEvent(new Event("resize"));
+          await settle();
+          label = getLabel();
+          rect = label.getBoundingClientRect();
+          targetRect = target.getBoundingClientRect();
+          assert(Math.abs(rect.left - targetRect.left) < 1 && Math.abs(rect.bottom - targetRect.top) < 1,
+            "Label must align with the element's upper-left corner");
+
+          target.style.top = "0px";
+          window.dispatchEvent(new Event("resize"));
+          await settle();
+          rect = getLabel().getBoundingClientRect();
+          targetRect = target.getBoundingClientRect();
+          assert(inViewport(rect) && rect.top >= targetRect.bottom - 1, "Top-edge label should appear below");
+
+          target.setAttribute("aria-label", "Unbroken".repeat(1000));
+          await settle();
+          label = getLabel();
+          rect = label.getBoundingClientRect();
+          assert(inViewport(rect) && label.scrollHeight > label.clientHeight &&
+            getComputedStyle(label).pointerEvents === "auto", "Very long labels must fit and be scrollable");
+
+          window.dispatchEvent(new CustomEvent("a11y-extension-toggle", {
+            detail: { check: "buttons", enabled: false }
+          }));
+          listeners[0]({
+            type: "a11y-ax-semantics",
+            items: [{ role: "heading", name: "Long virtual heading ".repeat(20), level: 1,
+              bounds: { left: width - 25, top: height - 35, width: 20, height: 20 } }]
+          });
+          label = getLabel();
+          rect = label.getBoundingClientRect();
+          assert(inViewport(rect) && rect.left < width - 25 && rect.height > 25,
+            "Virtual heading label must wrap and shift left");
+          result.textContent = "Elements label tests passed";
+          return result.textContent;
+        } catch (error) {
+          result.textContent = error.message;
+          throw error;
+        }
+      }
+    </script>
+  </body>
+</html>

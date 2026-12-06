@@ -35,7 +35,8 @@ or `aria-*` attributes. ElementInternals and WAI-ARIA checks each have
 Meaningful elements, Generic, and Presentation categories. Labels include
 available roles, names, values, states, and properties. Use the disclosure
 buttons to expand or collapse these categories without changing the checks;
-their expanded states are remembered. Reload the page after
+their expanded states are remembered. Labels wrap and reposition to stay within
+the viewport; exceptionally long labels can be scrolled. Reload the page after
 installing the extension so the ElementInternals hook can observe custom
 elements as they are initialized.
 
@@ -74,9 +75,10 @@ Chrome's computed accessibility tree. A button inside a host that already has
 `role="button"` is counted once.
 
 Labels are placed just above the highlighted area when there is room, otherwise
-below it, aligned with its left edge. They move with the highlighted element
-when the page scrolls, and overlays are hidden when their target is outside the
-visible area or clipped by a collapsed container.
+below it, aligned with its left edge where possible. Near the viewport edge,
+they shift left and wrap to stay visible. They move with the highlighted element
+when the page scrolls and are hidden when their target is outside the visible
+area or clipped by a collapsed container.
 
 ## Show labels on hover
 

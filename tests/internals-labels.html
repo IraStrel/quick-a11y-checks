@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Semantics label positioning tests</title>
+  </head>
+  <body>
+    <output id="result">Ready</output>
+    <script>
+      window.chrome = { runtime: { onMessage: { addListener() {} } } };
+    </script>
+    <script src="../internals-backend.js"></script>
+    <script>
+      function runPositionTests() {
+        const margin = 4;
+        const width = document.documentElement.clientWidth;
+        const height = document.documentElement.clientHeight;
+        const colors = ["black", "white"];
+        const message = "A long accessible name with details and properties ".repeat(5);
+        const targets = [];
+
+        function assert(condition, description) {
+          if (!condition) throw new Error(description);
+        }
+        function target(left, top) {
+          const element = document.createElement("button");
+          Object.assign(element.style, {
+            position: "fixed", left: `${left}px`, top: `${top}px`,
+            width: "24px", height: "24px"
+          });
+          document.body.append(element);
+          targets.push(element);
+          return element;
+        }
+        function labels() {
+          return [...document.querySelectorAll("[data-qac-internals-overlay][popover]")];
+        }
+        function withinViewport(label) {
+          const rect = label.getBoundingClientRect();
+          return rect.left >= margin - 1 && rect.top >= margin - 1 &&
+            rect.right <= width - margin + 1 && rect.bottom <= height - margin + 1;
+        }
+        function clear() {
+          for (const cleanup of window.__qacInternalsOverlays || []) cleanup();
+          window.__qacInternalsOverlays?.clear();
+          targets.splice(0).forEach((element) => element.remove());
+        }
+
+        try {
+          const right = target(width - 28, height - 28);
+          internalsCreateOverlay.call(right, message, colors, 0, false);
+          const first = labels()[0];
+          assert(withinViewport(first), "Right/bottom label exceeds the viewport");
+          assert(first.getBoundingClientRect().left < right.getBoundingClientRect().left,
+            "Right-edge label should shift left");
+          assert(first.getBoundingClientRect().bottom <= right.getBoundingClientRect().top + 1,
+            "Label should be above the element when there is room");
+          assert(first.getBoundingClientRect().height > 25, "Long label did not wrap");
+
+          internalsCreateOverlay.call(right, "Second label", colors, 1, false);
+          const [one, two] = labels().map((label) => label.getBoundingClientRect());
+          assert(withinViewport(labels()[0]) && withinViewport(labels()[1]), "Stack exceeds viewport");
+          assert(two.top >= one.bottom - 1, "Stacked labels overlap");
+          clear();
+
+          const left = target(0, 0);
+          internalsCreateOverlay.call(left, "Unbroken".repeat(1000), colors, 0, false);
+          const longLabel = labels()[0];
+          assert(withinViewport(longLabel), "Long unbroken label exceeds viewport");
+          assert(longLabel.scrollHeight > longLabel.clientHeight, "Long label must remain scrollable");
+          assert(getComputedStyle(longLabel).pointerEvents === "auto", "Scrollable label cannot be reached");
+          internalsCreateOverlay.call(left, "Another long label ".repeat(1000), colors, 1, false);
+          const [longOne, longTwo] = labels().map((label) => label.getBoundingClientRect());
+          assert(withinViewport(labels()[0]) && withinViewport(labels()[1]), "Long stacked labels exceed viewport");
+          assert(longTwo.top >= longOne.bottom - 1, "Long stacked labels overlap");
+          clear();
+
+          const middle = target(Math.floor(width / 4), Math.floor(height / 2));
+          internalsCreateOverlay.call(middle, "Short label", colors, 0, false);
+          const middleLabel = labels()[0].getBoundingClientRect();
+          const middleRect = middle.getBoundingClientRect();
+          assert(Math.abs(middleLabel.left - middleRect.left) < 1 &&
+            Math.abs(middleLabel.bottom - middleRect.top) < 1,
+            "Label should align with the element's upper-left corner");
+          clear();
+
+          const hoverTarget = target(width - 28, 0);
+          internalsCreateOverlay.call(hoverTarget, message, colors, 0, true);
+          const hoverLabel = labels()[0];
+          assert(getComputedStyle(hoverLabel).display === "none", "Hover label should initially be hidden");
+          hoverTarget.focus();
+          assert(withinViewport(hoverLabel), `Focused hover label exceeds viewport: ${JSON.stringify(hoverLabel.getBoundingClientRect())}, display=${getComputedStyle(hoverLabel).display}`);
+          assert(getComputedStyle(hoverLabel).display !== "none", "Focused label should be shown");
+          hoverTarget.style.left = "0px";
+          window.dispatchEvent(new Event("scroll"));
+          assert(withinViewport(hoverLabel), "Label moved outside viewport on scroll");
+          hoverTarget.style.left = `${width + 10}px`;
+          window.dispatchEvent(new Event("resize"));
+          assert(getComputedStyle(hoverLabel).visibility === "hidden", "Offscreen label should be hidden");
+          hoverTarget.style.left = "0px";
+          window.dispatchEvent(new Event("resize"));
+          assert(withinViewport(hoverLabel) && getComputedStyle(hoverLabel).visibility === "visible",
+            "Label did not reappear after resizing");
+          clear();
+
+          const scroller = document.createElement("div");
+          Object.assign(scroller.style, {
+            position: "fixed", left: "10px", top: "10px", width: "80px",
+            height: "70px", overflow: "auto"
+          });
+          document.body.append(scroller);
+          const nested = target(0, 0);
+          Object.assign(nested.style, { position: "relative", left: "0", top: "120px" });
+          scroller.append(nested);
+          internalsCreateOverlay.call(nested, "Clipped element", colors, 0, false);
+          const nestedLabel = labels()[0];
+          assert(getComputedStyle(nestedLabel).visibility === "hidden", "Clipped label should be hidden");
+          scroller.scrollTop = 90;
+          scroller.dispatchEvent(new Event("scroll"));
+          assert(getComputedStyle(nestedLabel).visibility === "visible" && withinViewport(nestedLabel),
+            "Label did not follow its scroll container");
+          clear();
+          scroller.remove();
+          document.querySelector("#result").textContent = "Semantics label tests passed";
+          return "Semantics label tests passed";
+        } catch (error) {
+          clear();
+          document.querySelector("#result").textContent = error.message;
+          throw error;
+        }
+      }
+    </script>
+  </body>
+</html>

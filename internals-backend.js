@@ -173,31 +173,105 @@ function internalsCreateOverlay(text, colors, stackIndex, hover) {
   Object.assign(border.style, { boxSizing: "border-box", border: `3px solid ${colors[0]}` });
   Object.assign(label.style, {
     padding: "2px 5px", border: `1px solid ${colors[0]}`, borderRadius: "4px",
-    background: colors[1], color: colors[0], font: "600 11px sans-serif", whiteSpace: "nowrap"
+    background: colors[1], color: colors[0], font: "600 11px sans-serif",
+    boxSizing: "border-box", width: "max-content", whiteSpace: "normal", overflowWrap: "anywhere",
+    overflowY: "auto", right: "auto", bottom: "auto"
   });
   label.textContent = text;
   label.setAttribute("popover", "manual");
   doc.body.append(border, label);
+  const stacks = win.__qacInternalsLabelStacks || (win.__qacInternalsLabelStacks = new WeakMap());
+  const stack = stacks.get(target) || [];
+  stacks.set(target, stack);
+  const entry = { label, stackIndex };
+  stack.push(entry);
+  stack.sort((a, b) => a.stackIndex - b.stackIndex);
+  const visibleRect = () => {
+    const r = target.getBoundingClientRect();
+    const visible = {
+      left: Math.max(0, r.left),
+      right: Math.min(doc.documentElement.clientWidth, r.right),
+      top: Math.max(0, r.top),
+      bottom: Math.min(doc.documentElement.clientHeight, r.bottom)
+    };
+    for (let current = target; current; current = current.assignedSlot || current.parentNode || current.host) {
+      if (current.nodeType !== 1) continue;
+      const style = win.getComputedStyle(current);
+      if (current.hasAttribute("hidden") || style.display === "none" ||
+          style.visibility === "hidden" || style.opacity === "0") return null;
+      if (current === target || (style.overflowX === "visible" && style.overflowY === "visible")) continue;
+      const ancestor = current.getBoundingClientRect();
+      if (style.overflowX !== "visible") {
+        visible.left = Math.max(visible.left, ancestor.left + current.clientLeft);
+        visible.right = Math.min(visible.right, ancestor.left + current.clientLeft + current.clientWidth);
+      }
+      if (style.overflowY !== "visible") {
+        visible.top = Math.max(visible.top, ancestor.top + current.clientTop);
+        visible.bottom = Math.min(visible.bottom, ancestor.top + current.clientTop + current.clientHeight);
+      }
+    }
+    return visible.right > visible.left && visible.bottom > visible.top ? visible : null;
+  };
+  const positionLabels = () => {
+    const r = visibleRect();
+    const viewportWidth = doc.documentElement.clientWidth;
+    const viewportHeight = doc.documentElement.clientHeight;
+    const margin = 4;
+    const availableWidth = Math.max(0, viewportWidth - margin * 2);
+    const availableHeight = Math.max(0, viewportHeight - margin * 2);
+    const shownCount = stack.filter((item) => item.label.style.display !== "none" &&
+      (typeof item.label.showPopover !== "function" || item.label.matches(":popover-open"))).length || 1;
+    let totalHeight = 0;
+    for (const item of stack) {
+      Object.assign(item.label.style, {
+        maxWidth: `${Math.min(360, Math.max(availableWidth / 2, Math.min(160, availableWidth)))}px`,
+        maxHeight: `${availableHeight / shownCount}px`,
+        visibility: r ? "visible" : "hidden"
+      });
+      item.height = item.label.getBoundingClientRect().height;
+      item.label.style.pointerEvents = item.label.scrollHeight > item.label.clientHeight ? "auto" : "none";
+      totalHeight += item.height;
+    }
+    if (!r) return;
+    const visibleTop = r.top;
+    const visibleBottom = r.bottom;
+    const preferredTop = visibleTop >= totalHeight + margin ? visibleTop - totalHeight : visibleBottom;
+    let top = Math.max(margin, Math.min(preferredTop, viewportHeight - margin - totalHeight));
+    for (const item of stack) {
+      const width = item.label.getBoundingClientRect().width;
+      const left = Math.max(margin, Math.min(r.left, viewportWidth - margin - width));
+      item.label.style.left = `${left}px`;
+      item.label.style.top = `${Math.max(margin, Math.min(top, viewportHeight - margin - item.height))}px`;
+      top += item.height;
+    }
+  };
   const update = () => {
     const r = target.getBoundingClientRect();
-    Object.assign(border.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-    Object.assign(label.style, { left: `${r.right}px`, top: `${r.top + stackIndex * 22}px` });
+    const visible = visibleRect();
+    Object.assign(border.style, {
+      left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+      visibility: visible ? "visible" : "hidden",
+      clipPath: visible ? `inset(${visible.top - r.top}px ${r.right - visible.right}px ${r.bottom - visible.bottom}px ${visible.left - r.left}px)` : ""
+    });
+    positionLabels();
   };
   const show = () => {
     label.style.display = "block";
     if (typeof label.showPopover === "function" && !label.matches(":popover-open")) {
       label.showPopover();
     }
+    positionLabels();
   };
   const hide = () => {
     if (typeof label.hidePopover === "function" && label.matches(":popover-open")) label.hidePopover();
     label.style.display = "none";
+    positionLabels();
   };
-  const hideUnlessFocused = () => {
-    if (!target.matches(":focus-within")) hide();
+  const hideUnlessFocused = (event) => {
+    if (!target.matches(":focus-within") && !label.contains(event.relatedTarget)) hide();
   };
   const hideUnlessHovered = (event) => {
-    if (!target.matches(":hover") && !target.contains(event.relatedTarget)) hide();
+    if (!target.matches(":hover, :focus-within") && !target.contains(event.relatedTarget)) hide();
   };
   const registry = win.__qacInternalsOverlays || (win.__qacInternalsOverlays = new Set());
   const cleanup = () => {
@@ -205,10 +279,15 @@ function internalsCreateOverlay(text, colors, stackIndex, hover) {
     target.removeEventListener("mouseleave", hideUnlessFocused);
     target.removeEventListener("focusin", show);
     target.removeEventListener("focusout", hideUnlessHovered);
+    label.removeEventListener("mouseleave", hideUnlessHovered);
     win.removeEventListener("scroll", update, true);
     win.removeEventListener("resize", update);
+    const index = stack.indexOf(entry);
+    if (index !== -1) stack.splice(index, 1);
+    if (!stack.length) stacks.delete(target);
     border.remove();
     label.remove();
+    if (stack.length) positionLabels();
   };
   registry.add(cleanup);
   try {
@@ -219,6 +298,7 @@ function internalsCreateOverlay(text, colors, stackIndex, hover) {
       target.addEventListener("mouseleave", hideUnlessFocused);
       target.addEventListener("focusin", show);
       target.addEventListener("focusout", hideUnlessHovered);
+      label.addEventListener("mouseleave", hideUnlessHovered);
       if (target.matches(":hover, :focus-within")) show();
     } else show();
     win.addEventListener("scroll", update, true);

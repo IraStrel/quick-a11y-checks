@@ -177,18 +177,23 @@
       clipPath: `inset(${visibleRect.top - rect.top}px ${rect.right - visibleRect.right}px ${rect.bottom - visibleRect.bottom}px ${visibleRect.left - rect.left}px)`,
       visibility: "visible"
     });
+    target.label.style.maxHeight = `${document.documentElement.clientHeight}px`;
     if (target.labelPlacement === "inside-top-right") {
       target.label.style.maxWidth = `${Math.min(300, visibleRect.width)}px`;
       target.label.style.top = `${visibleRect.top}px`;
       target.label.style.left = `${visibleRect.right - target.label.getBoundingClientRect().width}px`;
     } else {
-      const labelHeight = target.label.getBoundingClientRect().height;
+      const labelRect = target.label.getBoundingClientRect();
+      const labelHeight = labelRect.height;
+      const viewportWidth = document.documentElement.clientWidth;
+      const viewportHeight = document.documentElement.clientHeight;
       const labelTop = visibleRect.top >= labelHeight
         ? visibleRect.top - labelHeight
         : visibleRect.bottom;
-      target.label.style.top = `${labelTop}px`;
-      target.label.style.left = `${visibleRect.left}px`;
+      target.label.style.top = `${Math.max(0, Math.min(labelTop, viewportHeight - labelHeight))}px`;
+      target.label.style.left = `${Math.max(0, Math.min(visibleRect.left, viewportWidth - labelRect.width))}px`;
     }
+    target.label.style.pointerEvents = target.label.scrollHeight > target.label.clientHeight ? "auto" : "none";
     target.label.style.visibility = target.labelVisible ? "visible" : "hidden";
   }
 
@@ -230,7 +235,12 @@
     for (const group of groups) {
       if (group.targets.length < 2) continue;
       group.targets.sort((a, b) => a.order - b.order);
-      let top = group.top;
+      for (const target of group.targets) {
+        target.label.style.maxHeight = `${document.documentElement.clientHeight / group.targets.length}px`;
+        target.label.style.pointerEvents = target.label.scrollHeight > target.label.clientHeight ? "auto" : "none";
+      }
+      const totalHeight = group.targets.reduce((sum, target) => sum + target.label.getBoundingClientRect().height, 0);
+      let top = Math.max(0, Math.min(group.top, document.documentElement.clientHeight - totalHeight));
       for (const target of group.targets) {
         target.label.style.top = `${top}px`;
         top += target.label.getBoundingClientRect().height;
@@ -576,9 +586,11 @@
       zIndex: overlayZIndex.label,
       pointerEvents: "none",
       boxSizing: "border-box",
-      maxWidth: "300px",
+      width: "max-content",
+      maxWidth: "min(300px, 100vw)",
       whiteSpace: "normal",
       overflowWrap: "anywhere",
+      overflowY: "auto",
       opacity: state.showLabelsOnHover ? "0" : "1",
       visibility: "hidden",
       transition: "opacity 0.12s ease, visibility 0.12s ease"
@@ -644,6 +656,8 @@
     target.hoverTarget.addEventListener("transitionend", scheduleOverlayPositionUpdate);
     highlight.addEventListener("pointerenter", showLabel);
     highlight.addEventListener("pointerleave", hideLabel);
+    label.addEventListener("pointerenter", showLabel);
+    label.addEventListener("pointerleave", hideLabel);
   }
 
   function accessibleName(element, root) {
@@ -786,9 +800,13 @@
     label.textContent = labelText;
     Object.assign(label.style, {
       position: "fixed",
-      top: `${Math.max(0, top - 24)}px`,
-      left: `${Math.max(0, Math.min(left, window.innerWidth - 300))}px`,
-      maxWidth: "300px",
+      top: "0px",
+      left: "0px",
+      width: "max-content",
+      boxSizing: "border-box",
+      maxWidth: "min(300px, 100vw)",
+      maxHeight: "100vh",
+      overflowY: "auto",
       padding: "2px 5px",
       border: "1px solid #000",
       background: style.background,
@@ -802,11 +820,16 @@
       visibility: state.showLabelsOnHover ? "hidden" : "visible"
     });
     overlayContainerForBounds(item.bounds).append(highlight, label);
+    const labelRect = label.getBoundingClientRect();
+    label.style.pointerEvents = label.scrollHeight > label.clientHeight ? "auto" : "none";
+    const preferredTop = top >= labelRect.height ? top - labelRect.height : top + height;
+    label.style.left = `${Math.max(0, Math.min(left, document.documentElement.clientWidth - labelRect.width))}px`;
+    label.style.top = `${Math.max(0, Math.min(preferredTop, document.documentElement.clientHeight - labelRect.height))}px`;
 
     const pointerHandler = (event) => {
       if (!state.showLabelsOnHover) return;
-      const isOverHeading = event.clientX >= left && event.clientX <= left + width
-        && event.clientY >= top && event.clientY <= top + height;
+      const isOverHeading = (event.clientX >= left && event.clientX <= left + width
+        && event.clientY >= top && event.clientY <= top + height) || label.contains(event.target);
       label.style.opacity = isOverHeading ? "1" : "0";
       label.style.visibility = isOverHeading ? "visible" : "hidden";
     };

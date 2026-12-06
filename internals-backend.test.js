@@ -113,14 +113,14 @@ function testPopoverFailureCleanup() {
     setAttribute() {}
     addEventListener() {}
     removeEventListener() {}
-    getBoundingClientRect() { return { left: 0, top: 0, right: 10, width: 10, height: 10 }; }
+    getBoundingClientRect() { return { left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10 }; }
     matches() { return false; }
     remove() { this.removed = true; }
   }
   globalThis.Element = FakeElement;
   const win = { addEventListener() {}, removeEventListener() {} };
   const created = [];
-  const doc = { defaultView: win, body: { append() {} }, createElement() {
+  const doc = { defaultView: win, documentElement: { clientWidth: 800, clientHeight: 600 }, body: { append() {} }, createElement() {
     const element = new FakeElement();
     element.showPopover = () => { throw new Error("Popover blocked"); };
     created.push(element);
