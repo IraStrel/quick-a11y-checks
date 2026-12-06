@@ -1186,16 +1186,17 @@
       if (!ownedItems.get(list)) add(list, base, "no list items");
     }
 
-    // HTML content model: ul, ol and menu may contain only li (plus script and template) directly.
+    // Native lists normally permit only li (plus script and template) directly.
     for (const list of [...lists, ...menus]) {
       if (!NATIVE_LIST_TAGS.has(list.localName)) continue;
       const listBase = list.localName === "ol" ? "Ordered list" : "Unordered list";
       const reportList = !isNativeMenu(list); // a menu is accepted as a parent but never reported itself
       for (const child of directChildren(list)) {
         if (child.localName === "li" || child.localName === "script" || child.localName === "template") continue;
+        if (list.localName === "ul" && explicitRole(list) === "list" && explicitRole(child) === "listitem") continue;
         // A custom element that the accessibility tree reports as a list item (ElementInternals) is valid here.
         if (axListRoles.get(child) === "listitem") continue;
-        if (!isVisible(child)) continue;
+        if (!isVisible(child) || isAriaHidden(child)) continue;
         if (listRole(child) === "list" && !isNativeMenu(child)) {
           // A nested list reports itself; the parent list is wrong as well.
           if (reportList) add(list, listBase, `contains a nested <${child.localName}> directly, it must be inside a list item`);

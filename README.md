@@ -13,9 +13,10 @@ iframes.
 3. Select **Load unpacked**.
 4. Choose this folder.
 
-Open a webpage and select the extension. **Elements** opens by default and contains
-the original checks. **Semantics** contains the ElementInternals, Native HTML, and
-WAI-ARIA checks. Use the arrow keys to switch tabs when the tab bar has focus.
+Open a webpage and select the extension. **Elements** opens by default and
+contains checks for headings, buttons, links, images, and lists. **Semantics**
+contains the ElementInternals, Native HTML, and WAI-ARIA checks. Use the arrow
+keys to switch tabs when the tab bar has focus.
 The Active/Paused button controls checks in both tabs; each tab has its own
 hover-label setting. The shared footer reports overlay status for both tabs.
 
@@ -55,8 +56,12 @@ list with no list items, a list item with no list parent, a list item that is
 not a direct child of `ul`, `ol` or `menu`, a list item inside another list item
 without a nested list, a list placed directly inside a list, and any other
 element placed directly inside a native `ul`, `ol` or `menu` (such as a wrapper
-`div`). `role="list"` containers may use neutral wrappers (`div`, `span`,
-`role="none"`) around their items. A `menu` is accepted as a parent for list
+`div`). As an accessibility exception, a `ul` with `role="list"` may contain
+direct children with `role="listitem"` on other elements, and is highlighted
+as an unordered list. `role="list"` containers may use neutral wrappers (`div`, `span`,
+`role="none"`) around their items. Children hidden from the accessibility tree
+with `aria-hidden="true"` are ignored when checking list structure, but do not
+count as list items. A `menu` is accepted as a parent for list
 items and its content is checked against the HTML rules, but it is not
 highlighted or counted as a list itself. Lists with `role="none"`, `tablist`
 and similar roles are not treated as lists. A list with no size on screen

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>List semantics regression tests</title>
+  </head>
+  <body>
+    <main id="fixture"></main>
+    <output id="result">Running</output>
+    <script>
+      const listeners = [];
+      let latestCounts;
+      window.chrome = {
+        runtime: {
+          id: "test",
+          onMessage: { addListener: (listener) => listeners.push(listener) },
+          sendMessage: (message) => {
+            if (message.type === "a11y-counts") latestCounts = message.counts;
+            return Promise.resolve();
+          }
+        }
+      };
+    </script>
+    <script src="../content.js"></script>
+    <script>
+      const fixture = document.querySelector("#fixture");
+      const result = document.querySelector("#result");
+      function toggle(check) {
+        listeners[0]({ type: "a11y-check-toggle", check, enabled: true });
+      }
+      function run(markup, expected, description) {
+        fixture.innerHTML = markup;
+        toggle("list.unordered");
+        toggle("list.errors");
+        const labels = [...document.querySelectorAll("[data-a11y-extension-overlay]")]
+          .map((label) => label.textContent);
+        const actual = {
+          unordered: latestCounts["list.unordered"],
+          errors: latestCounts["list.errors"],
+          labels
+        };
+        if (actual.unordered !== expected.unordered || actual.errors !== expected.errors ||
+            labels.filter((label) => label === "Unordered list").length !== expected.unordered ||
+            labels.filter((label) => label === "List item").length !== expected.items) {
+          throw new Error(`${description}: ${JSON.stringify(actual)}`);
+        }
+      }
+      try {
+        run('<ul role="list"><div role="listitem">One</div><span role="listitem">Two</span></ul>',
+          { unordered: 1, errors: 0, items: 2 }, "ARIA list items in ul role=list");
+        run('<ul role="list"><li>One</li><article role="listitem">Two</article></ul>',
+          { unordered: 1, errors: 0, items: 2 }, "Native and ARIA list items can be mixed");
+        run('<ul><div role="listitem">One</div><li>Two</li></ul>',
+          { unordered: 0, errors: 2, items: 1 }, "Native ul still checks its HTML children");
+        run('<ul role="list"><div>Not a list item</div><li>One</li></ul>',
+          { unordered: 0, errors: 2, items: 1 }, "Other direct children remain invalid");
+        run('<ul><li>One</li><div aria-hidden="true">Decoration</div><li>Two</li></ul>',
+          { unordered: 1, errors: 0, items: 2 }, "ARIA-hidden decoration is ignored");
+        run('<ul><li aria-hidden="true">Hidden</li><div aria-hidden="true">Decoration</div></ul>',
+          { unordered: 0, errors: 1, items: 0 }, "ARIA-hidden content does not count as a list item");
+        run('<ul><li>One</li><div aria-hidden="false">Visible</div></ul>',
+          { unordered: 0, errors: 2, items: 1 }, "ARIA-exposed invalid children remain errors");
+        run('<ul><li>One</li><li>Two</li></ul>',
+          { unordered: 1, errors: 0, items: 2 }, "Native ul and li remain valid");
+        result.textContent = "List semantics tests passed";
+      } catch (error) {
+        result.textContent = error.message;
+        throw error;
+      }
+    </script>
+  </body>
+</html>
