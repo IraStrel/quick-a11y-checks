@@ -13,10 +13,11 @@ iframes.
 3. Select **Load unpacked**.
 4. Choose this folder.
 
-Open a webpage and select the extension. **Elements** opens by default and
+Open a webpage and select the extension. **Elements** opens on first use and
 contains checks for headings, buttons, links, images, and lists. **Semantics**
-contains the ElementInternals, Native HTML, and WAI-ARIA checks. Use the arrow
-keys to switch tabs when the tab bar has focus.
+contains the ElementInternals, Native HTML, and WAI-ARIA checks. The extension
+remembers the last selected tab. Use the arrow keys to switch tabs when the tab
+bar has focus.
 The Active/Paused button controls checks in both tabs; each tab has its own
 hover-label setting. The shared footer reports overlay status for both tabs.
 
@@ -173,7 +174,7 @@ Used to inject the extension's content script into the frames of the active tab 
 **storage**:
 
 ```
-Stores the user's preferences locally (active or paused, selected checks for both tabs, hover-label settings, which popup sections are expanded) and temporary per-tab element counts in session storage for the popup. No page content, URLs or personal data are stored.
+Stores the user's preferences locally (active or paused, selected checks for both tabs, hover-label settings, the last selected tab, which popup sections are expanded) and temporary per-tab element counts in session storage for the popup. No page content, URLs or personal data are stored.
 ```
 
 **Remote code**: No. All code is in the package; nothing is loaded or evaluated
@@ -192,7 +193,7 @@ from the network.
 
 The extension stores only:
 
-- User preferences in local extension storage: active or paused state, overlay
+- User preferences in local extension storage: active or paused state, last selected tab, overlay
   visibility, hover-label settings, which popup sections are expanded, and
   selected checks for both tabs.
 - Temporary numeric counts in session storage: headings, buttons, links, image

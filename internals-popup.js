@@ -13,6 +13,7 @@
   let busyControl;
   let overlaysActive = false;
   let errorMessage = "";
+  let tabChanged = false;
 
   function notifyStatus() {
     window.dispatchEvent(new Event("internals-status-changed"));
@@ -28,8 +29,23 @@
     if (focus) tabs[index].focus();
   }
 
+  function chooseTab(index, focus = false) {
+    tabChanged = true;
+    selectTab(index, focus);
+    chrome.storage.local.set({ selectedPopupTab: tabs[index].id }).catch((error) => {
+      console.error("Could not save the selected popup tab", error);
+    });
+  }
+
+  chrome.storage.local.get({ selectedPopupTab: tabs[0].id }).then(({ selectedPopupTab }) => {
+    const index = tabs.findIndex((tab) => tab.id === selectedPopupTab);
+    if (!tabChanged && index !== -1) selectTab(index);
+  }).catch((error) => {
+    console.error("Could not restore the selected popup tab", error);
+  });
+
   tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => selectTab(index));
+    tab.addEventListener("click", () => chooseTab(index));
     tab.addEventListener("keydown", (event) => {
       let next;
       if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
@@ -38,7 +54,7 @@
       else if (event.key === "End") next = tabs.length - 1;
       else return;
       event.preventDefault();
-      selectTab(next, true);
+      chooseTab(next, true);
     });
   });
 

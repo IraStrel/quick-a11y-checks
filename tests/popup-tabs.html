@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Popup tab persistence tests</title>
+  </head>
+  <body>
+    <output id="result">Running</output>
+    <script>
+      var savedTab;
+      var delayRestore = false;
+      var releaseRestore;
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+
+      function settle() {
+        return new Promise((resolve) => setTimeout(resolve, 0));
+      }
+
+      async function openPopup() {
+        const frame = document.createElement("iframe");
+        frame.srcdoc = `
+          <div class="tab-bar" role="tablist">
+            <button id="tab-1" role="tab" aria-selected="true" aria-controls="panel-1">Elements</button>
+            <button id="tab-2" role="tab" aria-selected="false" aria-controls="panel-2" tabindex="-1">Semantics</button>
+          </div>
+          <section id="panel-1"></section>
+          <section id="panel-2" hidden></section>
+          <input id="internals-hover" type="checkbox">
+          <script>
+            window.chrome = { storage: { local: {
+              get(defaults) {
+                const value = { selectedPopupTab: parent.savedTab ?? defaults.selectedPopupTab };
+                return parent.delayRestore
+                  ? new Promise((resolve) => { parent.releaseRestore = () => resolve(value); })
+                  : Promise.resolve(value);
+              },
+              set(value) {
+                parent.savedTab = value.selectedPopupTab;
+                return Promise.resolve();
+              }
+            } } };
+          <\/script>
+          <script src="../internals-popup.js"><\/script>`;
+        const loaded = new Promise((resolve) => { frame.onload = resolve; });
+        document.body.append(frame);
+        await loaded;
+        await settle();
+        return frame;
+      }
+
+      function selected(frame, index) {
+        const doc = frame.contentDocument;
+        const active = doc.getElementById(`tab-${index}`);
+        const other = doc.getElementById(`tab-${index === 1 ? 2 : 1}`);
+        assert(active.getAttribute("aria-selected") === "true" && active.tabIndex === 0 &&
+          !doc.getElementById(active.getAttribute("aria-controls")).hidden &&
+          other.getAttribute("aria-selected") === "false" && other.tabIndex === -1 &&
+          doc.getElementById(other.getAttribute("aria-controls")).hidden,
+        `Tab ${index} should be selected with the correct panel`);
+      }
+
+      async function run() {
+        let frame = await openPopup();
+        selected(frame, 1);
+        frame.contentDocument.querySelector("#tab-2").click();
+        assert(savedTab === "tab-2", "Mouse selection should be saved");
+        selected(frame, 2);
+        frame.remove();
+
+        frame = await openPopup();
+        selected(frame, 2);
+        const tab = frame.contentDocument.querySelector("#tab-2");
+        tab.focus();
+        tab.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+        selected(frame, 1);
+        assert(savedTab === "tab-1" && frame.contentDocument.activeElement.id === "tab-1",
+          "Keyboard selection should be focused and saved");
+        frame.remove();
+
+        savedTab = "tab-2";
+        delayRestore = true;
+        frame = await openPopup();
+        frame.contentDocument.querySelector("#tab-1").click();
+        releaseRestore();
+        await settle();
+        selected(frame, 1);
+        assert(savedTab === "tab-1", "A late restore must not override a new selection");
+        frame.remove();
+
+        delayRestore = false;
+        savedTab = "invalid";
+        frame = await openPopup();
+        selected(frame, 1);
+        frame.remove();
+        document.querySelector("#result").textContent = "Popup tab tests passed";
+      }
+
+      run().catch((error) => {
+        document.querySelector("#result").textContent = error.message;
+        throw error;
+      });
+    </script>
+  </body>
+</html>
